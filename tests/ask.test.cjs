@@ -70,6 +70,7 @@ test('the 컨펌 대기 hint counts 보류 and 도용 separately, matching the �
     '483589':{id:'483589',kind:'medicine',status:'hold'},
     '483418':{id:'483418',kind:'no_price',status:'listed'},
     '478039':{id:'478039',kind:'other',status:'hold',ign:true},  /* 무시 → 안 셈 */
+    '507701':{id:'507701',kind:'fx',status:'hold'},              /* 외화 가격 → 기록용 탭, 컨펌 대기로 세지 않음 */
   }}),{hold:2,plag:1});
   assert.deepEqual(n(null),{hold:0,plag:0});
   assert.match(html,/검수 예외의 '\+waitTabs\+' 탭에서/,'안내 문구가 보류·도용 탭 이름을 함께 말한다');

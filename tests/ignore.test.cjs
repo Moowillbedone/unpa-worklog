@@ -42,14 +42,14 @@ const base={
 
 test('the 검수 예외 tabs are 보류 / 처리 완료 / 도용 / 전체 / 무시, and 무시 moves a row out of 보류 into its own tab',()=>{
   const t=excCtx(JSON.parse(JSON.stringify(base)));
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,all:3,ign:0}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,fx:0,all:3,ign:0}));
   assert.match(t.els.excBody.innerHTML,/data-xign="478039" data-on="1"[^>]*>무시</);
   t.click('478039',true);
   const x=t.items()['478039'];
   assert.equal(x.ign,true); assert.equal(x.ignBy,'user'); assert.equal(x.status,'hold','상태는 그대로 둔다');
   assert.equal(x.at,'2026-10-14T00:00:00Z','상태 시각은 그대로 — 다른 기기에서 고친 상태를 덮지 않게');
   assert.ok(x.ignUpd>'2026-10-14T00:00:00Z','무시는 자기 시각으로 합쳐진다');
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:1,done:1,plag:0,all:3,ign:1}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:1,done:1,plag:0,fx:0,all:3,ign:1}));
   assert.doesNotMatch(t.els.excBody.innerHTML,/#478039/,'보류 탭에서는 사라진다');
   assert.ok(t.ctx.badge>0,'✏️ 배지도 다시 센다');
   assert.match(t.toasts.at(-1),/무시 탭/);
@@ -64,13 +64,13 @@ test('복원 puts a row back where it was, without touching its status',()=>{
   const items=JSON.parse(JSON.stringify(base));
   items['481030'].ign=true; items['481030'].ignAt='2026-10-14T01:00:00Z'; items['481030'].ignBy='claude';
   const t=excCtx(items);
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:0,plag:0,all:3,ign:1}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:0,plag:0,fx:0,all:3,ign:1}));
   t.ctx.__tab('ign');
   assert.match(t.els.excBody.innerHTML,/· Claude/,'누가 무시했는지 보인다');
   t.click('481030',false);
   const x=t.items()['481030'];
   assert.equal(x.ign,false); assert.equal(x.ignAt,undefined); assert.equal(x.ignBy,undefined); assert.equal(x.status,'done');
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,all:3,ign:0}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,fx:0,all:3,ign:0}));
   assert.match(t.toasts.at(-1),/처리 완료 탭으로 돌아갔어요/);
   assert.match(t.els.excBody.innerHTML,/무시한 예외가 없습니다/);
 });
@@ -272,7 +272,7 @@ test('도용 (plagiarism) gets its own tab and a dark-red label, whatever its st
   items['482750']={id:'482750',d:'2026-10-14',kind:'plagiarism',status:'sent',brand:'존슨즈',product:'핑크 로션',reason:'477042 본문 그대로',at:'2026-10-17T00:00:00Z'};
   items['482754']={id:'482754',d:'2026-10-14',kind:'plagiarism',status:'hold',brand:'김정문알로에',product:'에멀전 S',reason:'482753 본문 복사',at:'2026-10-17T00:00:00Z'};
   const t=excCtx(items);
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:2,all:5,ign:0}),'보류 상태여도 도용은 보류 탭이 아니라 도용 탭에');
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:2,fx:0,all:5,ign:0}),'보류 상태여도 도용은 보류 탭이 아니라 도용 탭에');
   assert.doesNotMatch(t.els.excBody.innerHTML,/#482754/,'보류 탭에 섞이지 않는다');
   t.ctx.__tab('plag');
   assert.match(t.els.excBody.innerHTML,/<span class="xk plagiarism">도용<\/span>/);
@@ -287,13 +287,13 @@ test('도용 (plagiarism) gets its own tab and a dark-red label, whatever its st
   assert.match(t.els.excSum.innerHTML,/<span class="xk plagiarism">도용 2<\/span>/,'전체 탭에서는 종류별 칩을 그대로 보여 준다');
   t.ctx.__tab('plag');
   t.click('482750',true);
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:1,all:5,ign:1}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:1,fx:0,all:5,ign:1}));
   t.ctx.__tab('ign');
   assert.match(t.els.excBody.innerHTML,/복원하면 도용으로 돌아갑니다/);
   assert.match(t.els.excBody.innerHTML,/title="도용으로 되돌립니다"/);
   t.click('482750',false);
   assert.match(t.toasts.at(-1),/도용 탭으로 돌아갔어요/);
-  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:2,all:5,ign:0}));
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:2,fx:0,all:5,ign:0}));
   t.ctx.__tab('plag'); t.items();
   const empty=excCtx(JSON.parse(JSON.stringify(base))); empty.ctx.__tab('plag');
   assert.match(empty.els.excBody.innerHTML,/도용으로 올린 리뷰가 없습니다/);
@@ -323,3 +323,33 @@ test('도용 rows carry source links (original review / article); only http(s) a
   assert.match(h,/href="https:\/\/a\.example\/&quot;&gt;&lt;b&gt;x"/,'주소도 이스케이프 — 속성을 깨고 나오지 못한다');
   assert.match(h,/&lt;i&gt;t&lt;\/i&gt;/);
 });
+
+/* 외화 가격 (kind fx) — 12/31 검수 세부 기준 ⑧, 노션 대신 업무일지에 적는 목록 */
+test('외화 가격 (fx) gets its own tab whatever its status, with a teal label, a 판매처 link and a hint; 무시·복원 brings it back',()=>{
+  const items=JSON.parse(JSON.stringify(base));
+  items['507700']={id:'507700',d:'2026-12-31',kind:'fx',status:'done',brand:'시세이도',product:'선크림',reason:'일본 공식몰 JPY 3,300 · 미등록 상태로 승인',
+    src:[{u:'https://www.shiseido.co.jp/example',t:'일본 공식몰'}],at:'2027-01-01T00:00:00Z'};
+  items['507701']={id:'507701',d:'2026-12-31',kind:'fx',status:'hold',brand:'x',product:'y',reason:'확인 중',at:'2027-01-01T00:00:00Z'};
+  const t=excCtx(items);
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,fx:2,all:5,ign:0}),'처리 완료·보류 상태여도 외화 가격 탭에만');
+  assert.doesNotMatch(t.els.excBody.innerHTML,/#50770[01]/,'보류 탭에 섞이지 않는다');
+  t.ctx.__tab('done'); assert.doesNotMatch(t.els.excBody.innerHTML,/#507700/,'처리 완료 탭에도 안 나온다');
+  t.ctx.__tab('fx');
+  const h=t.els.excBody.innerHTML;
+  assert.match(h,/<span class="xk fx">외화 가격 · 미등록 승인<\/span><a /);
+  assert.match(h,/#507700/); assert.match(h,/#507701/);
+  assert.match(h,/🔗 판매처 <a href="https:\/\/www\.shiseido\.co\.jp\/example"[^>]*>일본 공식몰 ↗<\/a>/,'외화 가격 건의 링크는 판매처라고 부른다');
+  assert.match(h,/JPY 3,300/);
+  assert.match(t.els.excSum.innerHTML,/외화 가격 2건/);
+  assert.match(t.els.excSum.innerHTML,/노션 대신 기록/,'탭 위에 무엇을 모으는 곳인지 안내한다');
+  assert.doesNotMatch(t.els.excSum.innerHTML,/xk fx/,'외화 가격 탭 합계 옆에는 종류 칩을 안 붙인다');
+  t.click('507700',true);
+  assert.equal(JSON.stringify(t.tabs()),JSON.stringify({hold:2,done:1,plag:0,fx:1,all:5,ign:1}));
+  t.click('507700',false);
+  assert.match(t.toasts.at(-1),/외화 가격 탭으로 돌아갔어요/);
+  const css=html.match(/\.xk\.fx\{([^}]*)\}/); assert.ok(css,'.xk.fx 스타일이 있다');
+  const empty=excCtx(JSON.parse(JSON.stringify(base))); empty.ctx.__tab('fx');
+  assert.match(empty.els.excBody.innerHTML,/외화 가격으로만 확인돼 미등록 상태로 승인한 제품이 아직 없습니다/);
+  t.ctx.__tab('plag'); assert.doesNotMatch(t.els.excBody.innerHTML,/판매처/,'도용 탭의 링크는 그대로 근거');
+});
+
